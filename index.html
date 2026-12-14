@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DREDD / До запуска — прогнозная модель</title>
+<style>
+@font-face{font-family:O;src:url(oswald.ttf);font-weight:700}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--hot:#ff6024;--ink:#ffeed6;--green:#acff68;--line:#594031;--mut:#c3aa96;--pad:4vw}
+body{margin:0;background:#0c0b09;color:var(--ink);font: bold clamp(11px,.88vw,18px) Consolas,monospace;overflow:hidden}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 3px,#0001 3px 4px);z-index:4}
+#shell{height:100dvh;display:grid;grid-template-rows:auto 1fr auto;padding:0 var(--pad);background:radial-gradient(ellipse at 75% 45%,#38170966,transparent 52%)}
+header,footer,.row,nav,.tools,.opts,.rail{display:flex;align-items:center;gap:1em}
+header,footer{height:clamp(64px,9vh,110px);position:relative;z-index:2}
+header{border-bottom:1px solid var(--line);letter-spacing:.1em}
+strong{font:700 2em O;letter-spacing:-.04em}
+.logo{display:flex;align-items:center;gap:.45em;color:var(--hot)}
+.logo i,.stripe{display:block;transform:skew(-22deg);width:2em;height:1.75em;background:repeating-linear-gradient(90deg,currentColor 0 24%,transparent 24% 36%)}
+.logo i{margin-right:.45em}
+.status{margin-left:auto;color:var(--green)}
+.status:before{content:"";display:inline-block;width:.58em;height:.58em;margin-right:.65em;background:currentColor;box-shadow:0 0 12px}
+button{color:inherit;font:inherit;background:#100e0b;border:1px solid var(--line);padding:.94em 1.2em;cursor:pointer;text-transform:uppercase;letter-spacing:.04em}
+button:hover,button[aria-pressed=true]{color:var(--hot);border-color:currentColor;background:#2c160e}
+button:focus-visible,input:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.tools{gap:.42em}
+.tools button{padding:.75em}
+main{position:relative;min-height:0;display:grid;grid-template-columns:48% 52%;align-items:center}
+article{position:relative;z-index:1;pointer-events:none}
+article>*{pointer-events:auto}
+.enter{animation:land .43s cubic-bezier(.15,.82,.22,1)}
+@keyframes land{from{opacity:0;transform:translateY(16px);clip-path:inset(0 0 100%)}to{opacity:1;clip-path:inset(0)}}
+.tag{color:var(--hot);display:flex;align-items:center;gap:1em;letter-spacing:.14em;text-transform:uppercase}
+.tag:before{content:"";width:3.3em;height:1em;background:repeating-linear-gradient(-60deg,currentColor 0 4px,transparent 4px 7px)}
+h1{font:700 min(6.6vw,12vh)/1.03 O,Impact,sans-serif;letter-spacing:-.045em;margin:.24em 0 .32em;text-transform:uppercase}
+.cover h1{font-size:min(8vw,14.4vh)}
+em{color:var(--hot);font-style:normal}
+p{font:400 min(1.54vw,3vh)/1.43 "Segoe UI",sans-serif;max-width:29em;margin:0;color:#e5d6c6;text-wrap:pretty}
+.opts{margin-top:3.2vh;gap:.45em;flex-wrap:wrap}
+.primary,.opts button[aria-pressed=true]{background:var(--hot);color:#110b07;border-color:var(--hot)}
+.primary{padding:1.1em 1.6em;font-size:1.13em;clip-path:polygon(0 0,100% 0,100% 72%,94% 100%,0 100%)}
+.primary:hover,.opts button[aria-pressed=true]:hover{background:var(--ink);color:black}
+#info{font:500 min(1.28vw,2.4vh)/1.4 "Segoe UI",sans-serif;color:var(--green);margin-top:1.1em;max-width:32em;min-height:2.9em}
+#info:empty,.opts:empty{display:none}
+figure{margin:0;position:relative;height:93%;min-height:0;align-self:center;isolation:isolate;touch-action:pan-y}
+canvas{position:absolute;width:100%;height:100%;inset:0;cursor:crosshair}
+figure:before{content:"";position:absolute;inset:5% 0;background-image:linear-gradient(#ec7e3712 1px,transparent 1px),linear-gradient(90deg,#ec7e3712 1px,transparent 1px);background-size:8.333% 10%;mask-image:radial-gradient(ellipse,black 35%,transparent 74%)}
+.cap,.read{position:absolute;left:2%;right:2%;display:flex;justify-content:space-between;color:var(--hot);align-items:center;letter-spacing:.09em;pointer-events:none}
+.cap{top:3%}.read{bottom:3%;color:var(--mut)}
+.read b{color:var(--green)}
+.cap:before,.cap:after{content:"";width:13px;height:13px;border:solid currentColor;border-width:2px 0 0 2px}
+.cap:after{transform:rotate(90deg)}
+#plate{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);white-space:nowrap;color:var(--ink);font:700 min(3.1vw,6vh)/1.2 O;text-transform:uppercase;background:#0b0a08ef;border-block:2px solid var(--hot);padding:.22em .55em;pointer-events:none}
+#plate:empty{display:none}
+footer{border-top:1px solid var(--line);justify-content:space-between}
+footer:before{content:"";position:absolute;left:0;top:-2px;height:3px;width:var(--progress);background:var(--hot);transition:width .4s}
+#count{color:var(--hot);font:700 1.7em O}
+nav{flex:1;gap:.4em;margin:0 2vw}
+nav button{flex:1;height:36px;border:0;background:none;padding:0;transform:skew(-20deg);position:relative}
+nav button:before{content:"";display:block;height:8px;background:#563726}
+nav button:hover:before,nav button[aria-current]:before{background:var(--hot)}
+nav button[aria-current]:before{height:15px}
+.arrow{font:1.6em Arial;padding:.28em .95em}
+dialog{background:#100e0b;color:inherit;width:min(580px,94vw);padding:2em;border:1px solid var(--hot)}
+dialog::backdrop{background:#000d}
+dialog .row{justify-content:space-between;margin-bottom:1em}
+dialog section button{display:block;text-align:left;width:100%;border:0;border-top:1px solid var(--line);font-size:1.2em}
+input{accent-color:var(--hot);width:100%;cursor:pointer;margin:1em 0}
+label{width:90%;display:flex;flex-wrap:wrap;justify-content:space-between}
+@media(max-aspect-ratio: 11/10){
+#shell{grid-template-rows:56px 1fr 60px} header,footer{height:auto;gap:.6em}
+main{grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr);padding:2.5vh 0 1vh}
+h1,.cover h1{font-size:min(12vw,8.5dvh);margin:.21em 0 .32em}
+p{font-size:min(4.2vw,2.2dvh);max-width:40em}
+#info{font-size:min(3.9vw,2dvh);margin-top:.7em;min-height:0}
+.opts{margin-top:1.8vh}
+.opts button{padding:.85em}
+figure{height:100%;font-size:10px}
+#plate{font-size:min(6vw,3.8vh)}
+.hide,.status{display:none}
+.tools{margin-left:auto}
+.arrow{padding:.4em .7em}
+nav{margin:0;gap:3px}
+.read,.cap{letter-spacing:0}
+}
+@media(max-height:520px) and (orientation:landscape){
+header,footer{height:42px}
+h1,.cover h1{font-size:10vh}
+button,.primary,.tools button{padding:.55em}
+.opts{margin-top:2vh}
+#info{font-size:2.9vh}
+input{margin:.35em 0}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<body><div id="shell">
+<header><div class="logo"><i></i><strong>DREDD</strong></div><span class="hide">/ &nbsp; FORECAST LAB</span><span class="status">ДЕМОРЕЖИМ</span>
+<div class="tools"><button id="fx" aria-pressed="false" title="Звуковые сигналы">Звук выкл</button><button id="pause" aria-label="Остановить движение" title="Анимация">Ⅱ</button><button id="full" aria-label="Во весь экран" title="Во весь экран · F">⛶</button><button id="menu">☰ Главы</button></div></header>
+<main><article aria-live="polite"></article>
+<figure aria-label="Динамическая схема прогноза"><canvas></canvas><div class="cap"><span id="caption"></span></div><div id="plate"></div><div class="read"><span id="signal"></span><b id="value"></b></div></figure></main>
+<footer><span id="count"></span><span class="hide">/ 09</span><nav aria-label="Слайды"></nav><span class="hide">← → &nbsp; ЛИСТАТЬ</span><div class="row"><button id="prev" class="arrow" aria-label="Назад">←</button><button id="next" class="arrow" aria-label="Далее">→</button></div></footer>
+</div>
+<dialog><div class="row"><strong>СОДЕРЖАНИЕ</strong><button id="close">Закрыть ×</button></div><section></section></dialog>
+<script>
+const $=s=>document.querySelector(s), id=s=>document.getElementById(s)
+const slides=[
+['До запуска','Прогнозная модель','Цена<br><em>решения</em>','Сколько стоит получить работающий код? Dredd оценивает время, расходы и риск провала ещё до вызова ИИ.','FORECAST / ЯДРО','ЗАДАЧА НА ВХОДЕ','ГОТОВ К РАСЧЁТУ'],
+['Цена повтора','Проблема','Дешёвый<br><em>запрос.</em>','Попросили ИИ исправить импорт данных. Ответ пришёл быстро. Проверка нашла пропущенные строки. Кто заплатит за следующий круг?','RETRY / ПРОВЕРКА','ТЕСТ НЕ ПРОЙДЕН','НУЖНА ПРАВКА'],
+['Входные данные','Устройство модели','Разобрать<br><em>задачу.</em>','Прогноз начинается с описания работы. Каждая группа данных отвечает на свой вопрос. Выберите слой.','INPUT / СОСТАВ','ПРОФИЛЬ ЗАДАЧИ','ВХОДНЫЕ ДАННЫЕ'],
+['Прогноз времени','Расчёт времени','У кода есть<br><em>вес.</em>','Модель переводит текст в токены — небольшие фрагменты. Время чтения запроса и генерации ответа зависит от их объёма и скорости выбранной ИИ-модели.','TIME / НАГРУЗКА','ОЖИДАНИЕ',''],
+['Риск провала','Расчёт риска','Ответ ≠<br><em>решение.</em>','Код должен пройти тесты. По сложности работы и прошлым прогонам модель оценивает шанс успеха. Если задача не пройдёт, может понадобиться ещё одна попытка.','RISK / ИСХОДЫ','ПРОГНОЗ',''],
+['Выбор маршрута','Интерактивный сценарий','Кому<br><em>поручить?</em>','В этом примере локальный ИИ дешевле, облачный быстрее и чаще проходит тесты. Измените приоритет или запретите передачу данных.','ROUTE / УСЛОВНЫЙ ПРИМЕР','ВЫБОР ЧЕЛОВЕКА',''],
+['Полная цена','Принцип сравнения','Считать<br><em>до конца.</em>','Чтобы сравнить варианты, к тарифу за запросы добавляем цену ожидания и ожидаемые потери от нерешённой задачи. Что войдёт в итог?','COST / СОСТАВ ОЦЕНКИ','УСЛОВНАЯ ШКАЛА',''],
+['Проверка фактом','Проверка модели','Прогноз<br><em>под суд.</em>','До запуска фиксируем прогноз. После прогона сверяем его с журналом вызовов и тестами. Где модель ошибается?','CHECK / СВЕРКА','ИСТОРИЧЕСКИЕ ПРОГОНЫ',''],
+['Что выигрываем','Решение','Выбери<br><em>до старта.</em>','Выигрыш — увидеть дорогой повтор заранее. Можно сузить задачу, заложить время на проверку или выбрать другой ИИ до того, как потрачен бюджет.','DREDD / FORECAST LAB','ЭТАП ИССЛЕДОВАНИЯ','РУЧНОЙ ВЫБОР']
+]
+const choices={
+1:[['Повторить запрос','К ожиданию добавились разбор ошибки, новый запрос и повторная проверка. Даже у локального ИИ это занимает время.','Повтор','ЦИКЛ ПОВТОРА'],['Уточнить условие','Включаем в запрос пример потерянной строки и критерий приёмки. Запрос стал длиннее, зато причину сбоя можно проверить сразу.','Уточнение','НОВЫЙ КРИТЕРИЙ']],
+2:[['Задача','Сколько текста нужно прочитать? Правим одну функцию или меняем сразу несколько связанных файлов?','Объём','ТЕКСТ И СЛОЖНОСТЬ'],['Исполнитель','С какой скоростью ИИ читает и пишет? Сколько стоят входные и выходные токены? Поместится ли запрос в контекст?','Профиль','СКОРОСТЬ И ТАРИФ'],['История','Как часто похожие работы проходили тесты? Сколько длились повторы? Эти наблюдения помогают уточнять прогноз.','Опыт','ПРОШЛЫЕ ПРОГОНЫ']],
+4:[['Локальная правка','Меняем правило в одной функции. Когда проверка однозначна, проще оценить результат с первой попытки.','Правка','РИСК НИЖЕ'],['Связанные файлы','Меняем формат данных сразу в нескольких местах. Ошибка в одном из них может сорвать всю проверку. Запас времени важнее.','Зависимости','РИСК ВЫШЕ']],
+5:[['Беречь бюджет','Если учитывать только оплату API, в этом примере выигрывает локальный запуск. Компьютер и время сотрудника всё равно заняты.','Локально','МИНИМУМ ОПЛАТЫ API'],['Успеть в срок','Если задержка обходится дороже вызова, облако может выиграть. Сначала нужно разрешение на передачу данных.','Облако','ВАЖНЕЕ СРОК'],['Без облака','Данные должны остаться внутри. Исключаем внешний сервис из сравнения при любом тарифе.','Локально','ОБЛАКО ИСКЛЮЧЕНО']],
+6:[['Вызовы','Оцениваем токены запроса и ответа по тарифу с учётом ожидаемых повторов. Это прямые расходы.','Тариф','РАСХОДЫ API'],['+ Ожидание','Умножаем ожидаемое время на выбранную цену задержки. Это позволяет сопоставить простой с расходами на вызовы.','Время','ТАРИФ + ОЖИДАНИЕ'],['+ Провал','Вероятность итогового провала умножаем на цену ручной доработки. Сумма помогает сравнить варианты. Счёт провайдера будет другим.','Полная цена','С УЧЁТОМ РИСКА']],
+7:[['Объём','На знакомых задачах размер запроса и скорость локальной модели удавалось оценить довольно точно.','Близко','ОБЪЁМ ЗАПРОСА'],['Время','Длинная серия исправлений выходила за рамки расчёта. Поэтому фактическое ожидание могло сильно превысить прогноз.','Дольше','ЛИШНИЕ ПОПЫТКИ'],['Успех','На новых задачах прогноз оказался слишком оптимистичным. Для автоматического выбора пока недостаточно подтверждений.','Промах','НУЖНЫ НОВЫЕ ТЕСТЫ']]
+}
+let n=0,k=-1,volume=42,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,sound=false,audio
+const art=$('article'),dialog=$('dialog'),canvas=$('canvas'),ctx=canvas.getContext('2d')
+function tone(hz=260){
+ if(!sound)return
+ audio??=new AudioContext()
+ const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime
+ osc.type='triangle';osc.frequency.value=hz;osc.frequency.exponentialRampToValueAtTime(hz*.65,t+.14)
+ gain.gain.value=.09;gain.gain.exponentialRampToValueAtTime(.0001,t+.19)
+ osc.connect(gain).connect(audio.destination);osc.start();osc.stop(t+.2)
+}
+function button(label,fn,where,cls=''){
+ const el=document.createElement('button');el.textContent=label;el.onclick=fn;el.className=cls;where.append(el);return el
+}
+const pad=i=>String(i+1).padStart(2,'0')
+slides.forEach(([label],i)=>{
+ const b=button('',()=>go(i),$('nav'));b.title=label;b.setAttribute('aria-label',label)
+ button(pad(i)+'  /  '+label,()=>{dialog.close();go(i)},$('section'))
+})
+function go(i){
+ if(i<0||i>8)return
+ n=i;k=-1;tone(320+i*28)
+ history.replaceState(null,'','#'+(i+1))
+ const [label,tag,title,copy,caption,signal,value]=slides[i]
+ document.title='DREDD / '+label
+ document.documentElement.style.setProperty('--progress',((i+1)/9*100)+'%')
+ id('count').textContent=pad(i);id('prev').disabled=!i;id('next').textContent=i===8?'↺':'→'
+ id('next').setAttribute('aria-label',i===8?'Сначала':'Далее')
+ ;[...$('nav').children].forEach((el,j)=>el.toggleAttribute('aria-current',i===j))
+ art.className=i===0?'cover':''
+ art.innerHTML='<div class="tag">'+tag+'</div><h1>'+title+'</h1><p>'+copy+'</p><div class="opts"></div><div id="info"></div>'
+ id('caption').textContent=caption;id('signal').textContent=signal;id('value').textContent=value;id('plate').textContent=''
+ const opts=$('.opts')
+ if(!i)button('Начать разбор   →',()=>go(1),opts,'primary')
+ if(i===8){
+ button('Сменить приоритет  ↗',()=>go(5),opts,'primary')
+ button('Сначала  ↺',()=>go(0),opts)
+ id('info').textContent='Сейчас это исследовательский стенд. Экономию ещё проверяем на новых задачах.'
+ }
+ if(choices[i]){
+ choices[i].forEach(([name],j)=>button(name,()=>{tone(530);select(j)},opts))
+ if(i!==1)select(0)
+ }
+ if(i===3){
+ opts.innerHTML='<label>ОБЪЁМ ЗАПРОСА <em id="size"></em><input aria-label="Объём запроса" type="range" min="1" max="100" value="'+volume+'"></label>'
+ const change=()=>{
+ volume=Number($('input').value);let j=volume<33?0:volume<74?1:2
+ id('size').textContent=['МАЛЫЙ','СРЕДНИЙ','БОЛЬШОЙ'][j]
+ id('value').textContent=['КОРОЧЕ','СРЕДНЕЕ','ДОЛЬШЕ'][j]
+ id('info').textContent=['Только нужная функция. Чтение занимает меньше времени.','Добавили соседние функции. ИИ дольше читает входные данные.','Весь модуль. Стоит проверить лимит контекста и убрать лишние файлы.'][j]
+ draw()
+ }
+ $('input').oninput=change;change()
+ }
+ void art.offsetWidth;art.classList.add('enter');resize()
+}
+function select(j){
+ k=j;const [,text,plate,value]=choices[n][j]
+ id('info').textContent=text;id('plate').textContent=plate;id('value').textContent=value
+ ;[...$('.opts').children].forEach((el,i)=>el.setAttribute('aria-pressed',j===i))
+ draw()
+}
+id('next').onclick=()=>go((n+1)%9);id('prev').onclick=()=>go(n-1)
+id('menu').onclick=()=>dialog.showModal();id('close').onclick=()=>dialog.close()
+id('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+if(!document.fullscreenEnabled)id('full').hidden=true
+id('fx').onclick=()=>{sound=!sound;id('fx').textContent=sound?'Звук вкл':'Звук выкл';id('fx').setAttribute('aria-pressed',sound);tone()}
+function motion(){id('pause').textContent=paused?'▶':'Ⅱ';id('pause').setAttribute('aria-label',paused?'Включить движение':'Остановить движение')}
+id('pause').onclick=()=>{paused=!paused;motion()};motion()
+onkeydown=e=>{
+ if(dialog.open||e.target.matches('input')||e.ctrlKey||e.altKey||e.metaKey)return
+ if(e.key===' '&&e.target.matches('button'))return
+ const fn={ArrowRight:()=>go(n+1),' ':()=>go(n+1),PageDown:()=>go(n+1),PageUp:()=>go(n-1),ArrowLeft:()=>go(n-1),Home:()=>go(0),End:()=>go(8),f:id('full').onclick,m:id('menu').onclick}[e.key]
+ if(fn){e.preventDefault();fn()}
+}
+let start
+ontouchstart=e=>start=e.target.closest('input,button,dialog')?null:e.touches[0]
+ontouchend=e=>{if(!start||dialog.open)return;let dx=start.clientX-e.changedTouches[0].clientX;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(start.clientY-e.changedTouches[0].clientY))go(n+Math.sign(dx))}
+const {sin,cos,PI}=Math,tau=2*PI,orange='#ff581b',lime='#b5ff73',ivory='#ffdfb6'
+let w=0,h=0,r=0,t=0,mx=0,my=0
+canvas.onpointermove=e=>{mx=e.offsetX/w-.5;my=e.offsetY/h-.5}
+canvas.onpointerleave=()=>mx=my=0
+function resize(){
+ w=canvas.clientWidth;h=canvas.clientHeight;r=Math.min(.436*w,.395*h)
+ const d=Math.min(devicePixelRatio,2)
+ canvas.width=w*d;canvas.height=h*d;ctx.setTransform(d,0,0,d,w*d/2,h*d/2);draw()
+}
+function path(points,col=orange,width=1,opacity=1){
+ ctx.beginPath();for(let p of points)ctx.lineTo(...p)
+ ctx.globalAlpha=opacity;ctx.lineWidth=width;ctx.strokeStyle=col;ctx.stroke()
+}
+function curve(fn,num,col,width,alpha){
+ const a=[];for(let i=0;i<=num;i++)a.push(fn(i/num));path(a,col,width,alpha)
+}
+function arc(rad,a,b,color,width,alpha){
+ ctx.beginPath();ctx.arc(0,0,rad,a,b);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.globalAlpha=alpha;ctx.stroke()
+}
+function spot(x,y,c,size){
+ ctx.fillStyle=c;ctx.globalAlpha=1;ctx.fillRect(x-size/2,y-size/2,size,size)
+}
+function draw(){
+ if(!r)return
+ ctx.clearRect(-w/2,-h/2,w,h)
+ const R=r,px=Math.max(.65,r/280)
+ ctx.save();ctx.translate(mx*r*.06,my*r*.05)
+ for(let i=0;i<120;i++){
+ const a=i*tau/120,l=i%10===0?.955:i%5===0?.98:.991
+ path([[R*l*cos(a),R*l*sin(a)],[R*cos(a),R*sin(a)]],i%10?orange:ivory,px,i%5?.44:.95)
+ }
+ arc(R*.93,0,tau,orange,px,.24)
+ for(let i=0;i<4;i++){let a=t*.115+i*PI/2;arc(R*1.024,a,a+.43,orange,px*3,.83);arc(R*.9,-a,-a+.18,lime,px*2,.8)}
+ path([[-w*.485,0],[w*.485,0]],orange,1,.29)
+ path([[0,-R*1.09],[0,R*1.09]],orange,1,.32)
+ for(let i of [-1,1])for(let j of [-1,1]){
+ let x=i*.82*R,y=j*.82*R
+ path([[x-i*.08*R,y],[x,y],[x,y-j*.08*R]],ivory,px,.8)
+ }
+ ctx.globalCompositeOperation='lighter'
+ if(n===0||n===8){
+ const angle=t*.28+mx*.8,tilt=.42+.29*sin(t*.4)+my*.8
+ function point(u,v){
+ const q=u*2+angle, s=u*3+t*.35, a=.56+.245*cos(s)+.128*cos(v),z=.275*sin(s)+.128*sin(v),x=a*cos(q),y=a*sin(q)
+ const depth=y*sin(tilt)+z*cos(tilt),scale=R*(1+.19*depth)
+ return [x*scale,(y*cos(tilt)-z*sin(tilt))*scale,depth]
+ }
+ for(let i=0;i<156;i++){
+ let u=tau*i/156,depth=point(u,0)[2]
+ curve(f=>point(u,tau*f).slice(0,2),24,n===8?lime:orange,px,.27+depth*.23)
+ }
+ for(let i=0;i<24;i++)curve(f=>point(tau*f,tau*i/24).slice(0,2),200,i%8?orange:ivory,px*(i%8?.78:1.55),i%8?.52:.9)
+ for(let i=0;i<7;i++){
+ let [x,y]=point(t*.48+i*tau/7,0)
+ spot(x,y,lime,px*6);path([[x,y],[x+R*.11,y-R*.11],[x+R*.19,y-R*.11]],lime,px,.65)
+ }
+ }else if(n===1){
+ for(let i=0;i<4;i++){
+ let a=i*PI/2+t*.42
+ for(let j=0;j<14;j++)arc(R*(.54+j*.021),a,a+1.32-j*.025,k===1?lime:orange,px*2,.3+j*.045)
+ ctx.save();ctx.rotate(a+1.32);path([[R*.46,-12],[R*.66,10],[R*.86,-12]],ivory,px*3);ctx.restore()
+ }
+ if(k<0){for(let j of [-1,1])path([[-R*.22,j*R*.22],[R*.22,-j*R*.22]],orange,R*.085)}
+ }else if(n===2||n===6){
+ for(let j=0;j<3;j++){
+ let active=n===2?k===j:k>=j
+ for(let i=-9;i<=9;i++){
+ const project=(x,y)=>[(x-y)*R*.047,((x+y)*.018+(j-1)*.49+.035*sin(t*2+j))*R]
+ for(let dir of [true,false])path([-9,9].map(v=>dir?project(i,v):project(v,i)),active?(n===6&&j===2?lime:orange):ivory,px*(Math.abs(i)===9?2.6:1),active?.87:.21)
+ }
+ }
+ }else if(n===3){
+ for(let i=-26;i<=26;i++){
+ const a=i/27,energy=volume/110
+ const y=(.11+energy*.67)*(.7+.24*sin(i*.36-t*3)+.06*cos(i-t))*Math.sqrt(1-a*a)*R
+ const x=a*.87*R
+ path([[x,-y],[x,y]],i/54+.5<energy?orange:ivory,R*.018,.84)
+ spot(x,-y-5,lime,px*2)
+ }
+ }else if(n===4||n===5){
+ for(let j of [-1,1]){
+ let active=(n===5?k===1:k===1)===(j===1),color=j===1?orange:lime
+ for(let i=0;i<18;i++){
+ const f=x=>[(x-.5)*R*1.65,R*(j*(.33+.18*Math.sin(x*PI))+.12*sin(x*7+i*.16+t*1.6)+i*.009-.08)]
+ curve(f,70,color,px,active?.68:.13)
+ if(i%5===0&&active)spot(...f((t*.33+i*.17)%1),ivory,px*5)
+ }
+ ctx.globalAlpha=active?1:.6;ctx.fillStyle=color;ctx.font='bold '+Math.max(10,R*.054)+'px Consolas, monospace';ctx.textAlign='center'
+ ctx.fillText((n===5?['ЛОКАЛЬНО',k===2?'× ОБЛАКО':'ОБЛАКО']:['ТЕСТ ПРОЙДЕН','ПОВТОР'])[(j+1)/2],0,j*R*.78)
+ }
+ }else{
+ for(let j=0;j<2;j++){
+ const f=x=>[R*(x-.5)*1.7,R*(-.42*sin(x*6)+.06*cos(x*23)+j*(.04*sin(x*57)-k*.18*x))]
+ curve(f,140,j?lime:orange,px*3,.88);spot(...f(t*.22%1),ivory,px*7)
+ }
+ }
+ ctx.restore()
+}
+let last=0
+function frame(now){if(now-last>32){if(!paused&&!dialog.open){t+=Math.min(.06,(now-last)/1000);draw()}last=now}requestAnimationFrame(frame)}
+function route(){go(Math.max(0,Math.min(8,(parseInt(location.hash.slice(1))||1)-1)))}
+onhashchange=route;onresize=resize;new ResizeObserver(resize).observe(canvas)
+document.fonts.ready.then(resize);route();requestAnimationFrame(frame)
+</script></body></html>
