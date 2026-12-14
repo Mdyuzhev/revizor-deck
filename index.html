@@ -89,19 +89,42 @@ button,.primary,.tools button{padding:.55em}
 input{margin:.35em 0}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#reader{display:none;outline-offset:-2px}
+#reader:focus{outline:none}
+.reading main{display:block}
+.reading article,.reading figure{display:none}
+.reading #reader{height:100%;overflow:auto;display:grid;grid-template-columns:40% 54%;gap:5%;align-items:safe center;padding:5vh 1vw 5vh 0;scrollbar-color:var(--hot) transparent}
+h2{font:700 min(5.5vw,10vh)/1.07 O;text-transform:uppercase;letter-spacing:-.04em;margin:.4em 0;overflow-wrap:anywhere}
+.sub{color:var(--hot);font-size:1.15em;text-transform:uppercase;letter-spacing:.1em}
+.sub:after{content:'';display:block;width:60%;height:2em;margin-top:2em;background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 6px,currentColor 6px 12px,transparent 12px 14px,currentColor 14px 15px,transparent 15px 20px)}
+.paper p{font-size:clamp(17px,1.44vw,32px);max-width:38em;margin-bottom:1.15em;line-height:1.5}
+.paper p:last-of-type{border-left:3px solid var(--green);padding-left:1em;color:var(--green)}
+.reading nav button[aria-current]:before{background:var(--green)}
+dialog{overflow:auto}
+@media(max-aspect-ratio:11/10){
+.reading #reader{display:block;padding:2vh 0}
+h2{font-size:10vw}
+.sub{margin-bottom:2em}
+.sub:after{display:none}
+.tools{gap:3px}
+.tools button{padding:.75em .46em;font-size:10px}
+nav button:before{height:6px}
+}
+@media(max-width:410px){#full{display:none}.logo i{width:1.4em;height:1.3em}.logo strong{font-size:1.6em}}
+@media(max-height:520px){.reading #reader{align-items:start}}
 </style>
 <body><div id="shell">
-<header><div class="logo"><i></i><strong>DREDD</strong></div><span class="hide">/ &nbsp; FORECAST LAB</span><span class="status">ДЕМОРЕЖИМ</span>
-<div class="tools"><button id="fx" aria-pressed="false" title="Звуковые сигналы">Звук выкл</button><button id="pause" aria-label="Остановить движение" title="Анимация">Ⅱ</button><button id="full" aria-label="Во весь экран" title="Во весь экран · F">⛶</button><button id="menu">☰ Главы</button></div></header>
-<main><article aria-live="polite"></article>
+<header><div class="logo"><i></i><strong>DREDD</strong></div><span class="hide">/ &nbsp; PROJECT LAB</span><span class="status">ДЕМОРЕЖИМ</span>
+<div class="tools"><button id="mode" title="Включить или пропустить страницы для чтения" aria-pressed="false">С текстом</button><button id="fx" aria-pressed="false" title="Звуковые сигналы">Звук выкл</button><button id="pause" aria-label="Остановить движение" title="Анимация">Ⅱ</button><button id="full" aria-label="Во весь экран" title="Во весь экран · F">⛶</button><button id="menu">☰ Главы</button></div></header>
+<main><div id="reader" tabindex="0" aria-live="polite"></div><article aria-live="polite"></article>
 <figure aria-label="Динамическая схема прогноза"><canvas></canvas><div class="cap"><span id="caption"></span></div><div id="plate"></div><div class="read"><span id="signal"></span><b id="value"></b></div></figure></main>
-<footer><span id="count"></span><span class="hide">/ 09</span><nav aria-label="Слайды"></nav><span class="hide">← → &nbsp; ЛИСТАТЬ</span><div class="row"><button id="prev" class="arrow" aria-label="Назад">←</button><button id="next" class="arrow" aria-label="Далее">→</button></div></footer>
+<footer><span id="count"></span><span class="hide">/ 11</span><nav aria-label="Слайды"></nav><span class="hide">← → &nbsp; ЛИСТАТЬ</span><div class="row"><button id="prev" class="arrow" aria-label="Назад">←</button><button id="next" class="arrow" aria-label="Далее">→</button></div></footer>
 </div>
 <dialog><div class="row"><strong>СОДЕРЖАНИЕ</strong><button id="close">Закрыть ×</button></div><section></section></dialog>
 <script>
 const $=s=>document.querySelector(s), id=s=>document.getElementById(s)
 const slides=[
-['До запуска','Прогнозная модель','Цена<br><em>решения</em>','Сколько стоит получить работающий код? Dredd оценивает время, расходы и риск провала ещё до вызова ИИ.','FORECAST / ЯДРО','ЗАДАЧА НА ВХОДЕ','ГОТОВ К РАСЧЁТУ'],
+['До запуска','Прогнозная модель','Цена<br><em>решения</em>','Где ломается проект? Какие навыки видны в коде? Сколько будет стоить исправление? Аудит, оценка и прогноз в Dredd.','FORECAST / ЯДРО','ЗАДАЧА НА ВХОДЕ','ГОТОВ К РАСЧЁТУ'],
 ['Цена повтора','Проблема','Дешёвый<br><em>запрос.</em>','Попросили ИИ исправить импорт данных. Ответ пришёл быстро. Проверка нашла пропущенные строки. Кто заплатит за следующий круг?','RETRY / ПРОВЕРКА','ТЕСТ НЕ ПРОЙДЕН','НУЖНА ПРАВКА'],
 ['Входные данные','Устройство модели','Разобрать<br><em>задачу.</em>','Прогноз начинается с описания работы. Каждая группа данных отвечает на свой вопрос. Выберите слой.','INPUT / СОСТАВ','ПРОФИЛЬ ЗАДАЧИ','ВХОДНЫЕ ДАННЫЕ'],
 ['Прогноз времени','Расчёт времени','У кода есть<br><em>вес.</em>','Модель переводит текст в токены — небольшие фрагменты. Время чтения запроса и генерации ответа зависит от их объёма и скорости выбранной ИИ-модели.','TIME / НАГРУЗКА','ОЖИДАНИЕ',''],
@@ -133,29 +156,101 @@ function button(label,fn,where,cls=''){
  const el=document.createElement('button');el.textContent=label;el.onclick=fn;el.className=cls;where.append(el);return el
 }
 const pad=i=>String(i+1).padStart(2,'0')
-slides.forEach(([label],i)=>{
+slides.push(
+ ['Аудит проекта','Аудит Java / офлайн','Сбой без<br><em>следа.</em>','Импорт завершён. Часть строк исчезла. Выберите находку из учебного отчёта и решите, с чего начать проверку.','AUDIT / JAVA','ЛОКАЛЬНЫЙ АНАЛИЗ',''],
+ ['Навыки разработчика','Оценка навыков','Покажи<br><em>код.</em>','Как разработчик работает с ошибками, типами и тестами? Выберите навык. Dredd показывает, какие строки повлияли на оценку.','SKILLS / ПРИМЕРЫ','ПРИЗНАК В КОДЕ','']
+)
+choices[9]=[
+ ['Код','Import.java · Пустой catch скрывает ошибку чтения. Проверяем, попадёт ли пропущенная строка в отчёт об импорте.','Пустой catch','ТЕХДОЛГ'],
+ ['Сборка','pom.xml · У библиотеки стоит версия LATEST. При следующей сборке может измениться поведение импорта. Сверяем версии.','LATEST','ЗАВИСИМОСТИ'],
+ ['Лицензия','В корне нет LICENSE, в pom.xml нет описания лицензии. Уточняем условия распространения у владельца проекта.','LICENSE ?','НУЖНА ПРОВЕРКА']
+]
+choices[10]=[
+ ['TypeScript','parser.ts · Приведение к any отключает часть проверок типов. Смотрим, где подтверждается структура входной строки.','as any','ТОЧНОСТЬ ТИПОВ'],
+ ['pytest','test_import.py · pytest.raises показывает, что тест ожидает ошибку. Проверяем на ревью, ту ли ошибку он ловит.','pytest.raises','ОШИБОЧНЫЙ ВВОД'],
+ ['React','ImportView.tsx · Разработчик отключил проверку зависимостей эффекта. Выясняем, когда экран обновит результат импорта.','useEffect','СОСТОЯНИЕ']
+]
+const notes={
+0:['Три вопроса к одной задаче','Куда делись строки?','Заказчик прислал файл. Программа отчиталась об успешной загрузке, а в таблице не хватает записей. Прежде чем поручать исправление ИИ, команде нужно понять, где искать ошибку и как убедиться, что она не вернётся.',
+'Аудит Java-проекта указывает на подозрительные места в исходниках и сборке. Оценка навыка помогает обсудить конкретный приём в работе разработчика. Прогноз помогает сравнить варианты выполнения будущей задачи.',
+'Аудит и оценка навыков уже работают в Dredd. Прогноз пока проверяем на отдельном стенде. Связь между ними здесь показывает ход работы команды.'],
+9:['Как читать находку','От сигнала к проверке','Dredd читает исходники и файлы сборки на компьютере пользователя. Ему не нужно запускать Maven или Gradle, отправлять проект в сеть или обращаться к языковой модели.',
+'В примере обработчик перехватил исключение и ничего не сделал. Правило уверенно узнаёт пустой блок. Но чтобы связать его с потерей записей, разработчику нужно воспроизвести ошибку на конкретном файле.',
+'Серьёзность говорит о возможных последствиях. Уверенность показывает, насколько однозначно сработало правило. Эти две характеристики помогают разобрать находки по очереди. Общего балла у аудита нет.'],
+10:['Границы оценки','За что поставлен балл','Выбираем папку, направление, язык и навык. Для каждого навыка заданы критерии и их веса. Dredd ищет в коде признаки практик, рассчитывает оценку и показывает уровень, разбивку по критериям и примеры с файлом и строкой.',
+'Допустим, тесты импорта проверяют только корректный файл. На ревью просим автора показать, что произойдёт при ошибке в середине. Затем добавляем такой тест и повторяем оценку на той же версии правил.',
+'В общем репозитории код пишут разные люди. Прежде чем обсуждать навык конкретного разработчика, уточняем его вклад и ограничения задачи. Одного отчёта для кадрового решения недостаточно.'],
+1:['Цена второй попытки','Что считать успехом','Представьте, что ИИ исправил импорт простым способом. При первой испорченной строке программа теперь останавливается. Потеря данных заметна, но клиенту всё ещё приходится вручную делить файл на части.',
+'До следующего вызова договариваемся о результате. Корректные строки должны загрузиться, а у каждой отклонённой записи должна быть причина. Добавляем пример файла с ошибкой в середине и проверяем итоговый отчёт.',
+'Время до работающего решения включает и неудачные попытки. Сравнение по скорости первого ответа скрывает именно ту часть работы, за которую команда часто платит дважды.'],
+2:['Входные данные','Что известно заранее','В одном запросе помещаются функция чтения и короткий тест. В другом нужно согласовать формат между загрузчиком, хранилищем и экраном. Даже при похожем объёме текста эти задачи требуют разного количества проверок.',
+'Для каждого исполнителя важны скорость обработки запроса, скорость генерации, тариф и доступный размер контекста. История похожих задач даёт ориентир по длине ответа и вероятности прохождения тестов.',
+'Если новый проект сильно отличается от прошлых, опыт переносится хуже. В таком случае разумно начать с пробного запуска на небольшой части работы.'],
+3:['Из чего складывается время','Чтение и ответ','ИИ сначала обрабатывает присланный текст, затем генерирует решение. Для оценки времени каждую часть делят на соответствующую скорость. Полученные интервалы складывают и учитывают возможные повторные вызовы.',
+'Длинный файл с примерами может занимать много места на входе, хотя исправление уместится в одной строке. Бывает и наоборот, когда короткое поручение требует написать целый набор тестов.',
+'Ползунок иллюстрирует влияние длины входа при прочих равных. Это условная шкала. Для расчёта на конкретной машине нужно измерить скорость выбранной модели.'],
+4:['Как учитывать риск','Когда тест снова красный','Вероятность пройти проверку с первой попытки и шанс решить задачу к концу всех попыток отвечают на разные вопросы. Первая оценка помогает планировать ожидание. Вторая показывает, как часто работа может остаться незавершённой.',
+'Повтор может помочь, если тест вернул понятную причину сбоя. Когда само требование двусмысленно, следующий запрос часто воспроизводит ту же ошибку. Считать все попытки независимыми рискованно.',
+'Для импорта полезно заранее определить условие остановки. Если записи продолжают исчезать, передаём разработчику входной файл и результаты проверки.'],
+5:['Ограничения и приоритеты','Сначала допуск','Если правила проекта запрещают передачу данных, облачный вариант сразу исключается. Стоимость и скорость сравниваем только у разрешённых исполнителей.',
+'Когда работа может идти ночью, ожидание обходится дешевле. Если от исправления зависит запуск отдела утром, цена задержки растёт. Одна и та же задача может получить разные маршруты.',
+'Переключатели показывают вымышленный сценарий. Они не отправляют код, не вызывают модель и не меняют настройки Dredd. Окончательный выбор делает человек.'],
+6:['Как сравнить расходы','Цена простоя','Прямые расходы складываются из платы за прочитанные и сгенерированные токены всех ожидаемых вызовов. У локального запуска эта статья может быть нулевой, хотя оборудование и время заняты.',
+'Чтобы учесть ожидание, команда задаёт стоимость единицы времени. Отдельно оценивает последствия итогового провала и умножает их на вероятность такого исхода. Например, разработчику придётся отложить другую задачу и вручную исправить импорт.',
+'Важно не посчитать одно время дважды. Если ожидание уже учтено, в последствия провала включаем только дополнительные потери.'],
+7:['Проверка прогноза','Где мы ошиблись','На знакомой серии локальная модель справилась лучше ожиданий. На новых задачах прогноз оказался слишком смелым. Простая поправка в одну сторону не устранила бы обе ошибки.',
+'Особенно заметны длинные серии повторов. Исходная формула времени предусматривала лишь одну дополнительную попытку. Если тесты снова падают, реальное ожидание растёт быстрее расчёта.',
+'Следующий шаг — заранее записать прогноз для новых задач и сравнить его с простой оценкой по прошлым прогонам. Пока преимущество не подтверждено, рекомендацию проверяет человек.']
+}
+const order=[0,9,10,1,2,3,4,5,6,7,8]
+let reading=false,brief=false
+function advance(dir){
+ const pos=order.indexOf(n)
+ if(dir===1&&n===8)return go(0)
+ if(!brief&&dir===1&&!reading)return go(n,true)
+ if(dir===-1&&reading)return go(n)
+ if(pos+dir>=0)go(order[pos+dir],dir<0&&!brief)
+}
+id('mode').onclick=()=>{
+ brief=!brief
+ id('mode').textContent=brief?'Без текста':'С текстом'
+ id('mode').setAttribute('aria-pressed',brief)
+ if(brief&&reading)go(n)
+}
+function readPage(i){
+ const [category,title,a,b,c]=notes[i]
+ id('reader').innerHTML='<div><div class="tag">Досье / '+pad(order.indexOf(i))+'</div><h2>'+title+'</h2><div class="sub">'+category+'</div></div><div class="paper"><p>'+a+'</p><p>'+b+'</p><p>'+c+'</p><button class="primary">Далее → '+slides[order[order.indexOf(i)+1]][0]+'</button></div>'
+ id('reader').querySelector('button').onclick=()=>advance(1)
+ id('reader').scrollTop=0;id('reader').focus()
+}
+order.forEach((i,pos)=>{
+ const label=slides[i][0]
  const b=button('',()=>go(i),$('nav'));b.title=label;b.setAttribute('aria-label',label)
- button(pad(i)+'  /  '+label,()=>{dialog.close();go(i)},$('section'))
+ button(pad(pos)+'  /  '+label,()=>{dialog.close();go(i)},$('section'))
 })
-function go(i){
- if(i<0||i>8)return
- n=i;k=-1;tone(320+i*28)
- history.replaceState(null,'','#'+(i+1))
+function go(i,read=false){
+ const pos=order.indexOf(i)
+ if(pos<0)return
+ reading=read&&!!notes[i]
+ id('shell').classList.toggle('reading',reading)
+ n=i;k=-1;tone(320+pos*28)
+ history.replaceState(null,'','#'+(pos+1)+(reading?'-read':''))
  const [label,tag,title,copy,caption,signal,value]=slides[i]
  document.title='DREDD / '+label
- document.documentElement.style.setProperty('--progress',((i+1)/9*100)+'%')
- id('count').textContent=pad(i);id('prev').disabled=!i;id('next').textContent=i===8?'↺':'→'
+ document.documentElement.style.setProperty('--progress',((pos+1+(reading ? .5 : 0))/order.length*100)+'%')
+ id('count').textContent=pad(pos)+(reading?' +':'');id('prev').disabled=!pos&&!reading;id('next').textContent=i===8?'↺':'→'
  id('next').setAttribute('aria-label',i===8?'Сначала':'Далее')
- ;[...$('nav').children].forEach((el,j)=>el.toggleAttribute('aria-current',i===j))
+ ;[...$('nav').children].forEach((el,j)=>el.toggleAttribute('aria-current',pos===j))
+ if(reading){readPage(i);return}
  art.className=i===0?'cover':''
  art.innerHTML='<div class="tag">'+tag+'</div><h1>'+title+'</h1><p>'+copy+'</p><div class="opts"></div><div id="info"></div>'
  id('caption').textContent=caption;id('signal').textContent=signal;id('value').textContent=value;id('plate').textContent=''
  const opts=$('.opts')
- if(!i)button('Начать разбор   →',()=>go(1),opts,'primary')
+ if(!i)button('Начать разбор   →',()=>advance(1),opts,'primary')
  if(i===8){
  button('Сменить приоритет  ↗',()=>go(5),opts,'primary')
  button('Сначала  ↺',()=>go(0),opts)
- id('info').textContent='Сейчас это исследовательский стенд. Экономию ещё проверяем на новых задачах.'
+ id('info').textContent='Прогноз пока работает на отдельном стенде. Экономию ещё проверяем на новых задачах.'
  }
  if(choices[i]){
  choices[i].forEach(([name],j)=>button(name,()=>{tone(530);select(j)},opts))
@@ -180,7 +275,7 @@ function select(j){
  ;[...$('.opts').children].forEach((el,i)=>el.setAttribute('aria-pressed',j===i))
  draw()
 }
-id('next').onclick=()=>go((n+1)%9);id('prev').onclick=()=>go(n-1)
+id('next').onclick=()=>advance(1);id('prev').onclick=()=>advance(-1)
 id('menu').onclick=()=>dialog.showModal();id('close').onclick=()=>dialog.close()
 id('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 if(!document.fullscreenEnabled)id('full').hidden=true
@@ -189,13 +284,14 @@ function motion(){id('pause').textContent=paused?'▶':'Ⅱ';id('pause').setAttr
 id('pause').onclick=()=>{paused=!paused;motion()};motion()
 onkeydown=e=>{
  if(dialog.open||e.target.matches('input')||e.ctrlKey||e.altKey||e.metaKey)return
+ if(reading&&['PageUp','PageDown',' '].includes(e.key))return
  if(e.key===' '&&e.target.matches('button'))return
- const fn={ArrowRight:()=>go(n+1),' ':()=>go(n+1),PageDown:()=>go(n+1),PageUp:()=>go(n-1),ArrowLeft:()=>go(n-1),Home:()=>go(0),End:()=>go(8),f:id('full').onclick,m:id('menu').onclick}[e.key]
+ const fn={ArrowRight:()=>advance(1),' ':()=>advance(1),PageDown:()=>advance(1),PageUp:()=>advance(-1),ArrowLeft:()=>advance(-1),Home:()=>go(0),End:()=>go(8),f:id('full').onclick,m:id('menu').onclick}[e.key]
  if(fn){e.preventDefault();fn()}
 }
 let start
 ontouchstart=e=>start=e.target.closest('input,button,dialog')?null:e.touches[0]
-ontouchend=e=>{if(!start||dialog.open)return;let dx=start.clientX-e.changedTouches[0].clientX;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(start.clientY-e.changedTouches[0].clientY))go(n+Math.sign(dx))}
+ontouchend=e=>{if(!start||dialog.open)return;let dx=start.clientX-e.changedTouches[0].clientX;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(start.clientY-e.changedTouches[0].clientY))advance(Math.sign(dx))}
 const {sin,cos,PI}=Math,tau=2*PI,orange='#ff581b',lime='#b5ff73',ivory='#ffdfb6'
 let w=0,h=0,r=0,t=0,mx=0,my=0
 canvas.onpointermove=e=>{mx=e.offsetX/w-.5;my=e.offsetY/h-.5}
@@ -219,7 +315,7 @@ function spot(x,y,c,size){
  ctx.fillStyle=c;ctx.globalAlpha=1;ctx.fillRect(x-size/2,y-size/2,size,size)
 }
 function draw(){
- if(!r)return
+ if(!r||reading)return
  ctx.clearRect(-w/2,-h/2,w,h)
  const R=r,px=Math.max(.65,r/280)
  ctx.save();ctx.translate(mx*r*.06,my*r*.05)
@@ -252,6 +348,29 @@ function draw(){
  let [x,y]=point(t*.48+i*tau/7,0)
  spot(x,y,lime,px*6);path([[x,y],[x+R*.11,y-R*.11],[x+R*.19,y-R*.11]],lime,px,.65)
  }
+ }else if(n===9){
+ for(let j=0;j<3;j++){
+ const y=(j-1)*R*.49,x=-R*.55
+ path([[x,y],[x-R*.17,y],[x-R*.17,0]],ivory,px,.65)
+ for(let m=0;m<7;m++){
+ const v=y+R*(m-3)*.045
+ path([[x,v],[x+R*(.55+.41*cos(m*7+j)),v]],k===j?orange:ivory,px*3,k===j?.96:.32)
+ }
+ spot(x-R*.17,y,k===j?lime:orange,px*8)
+ }
+ const y=R*.78*sin(t*1.7)
+ path([[-R*.59,y],[R*.58,y]],lime,px*2)
+ }else if(n===10){
+ for(let j=1;j<=6;j++)curve(f=>[R*j*.14*cos(f*tau),R*j*.14*sin(f*tau)],6,ivory,px,.36)
+ const points=[]
+ for(let j=0;j<6;j++){
+ const a=j*PI/3,s=R*(.55+.24*cos(j*4+k*3)+.03*sin(t*2+j))
+ path([[0,0],[R*.84*cos(a),R*.84*sin(a)]],orange,px,.6)
+ points.push([s*cos(a),s*sin(a)])
+ }
+ path([...points,points[0]],orange,px*3)
+ ctx.fillStyle=orange;ctx.globalAlpha=.16;ctx.fill()
+ for(let p of points)spot(...p,lime,px*8)
  }else if(n===1){
  for(let i=0;i<4;i++){
  let a=i*PI/2+t*.42
@@ -296,7 +415,7 @@ function draw(){
 }
 let last=0
 function frame(now){if(now-last>32){if(!paused&&!dialog.open){t+=Math.min(.06,(now-last)/1000);draw()}last=now}requestAnimationFrame(frame)}
-function route(){go(Math.max(0,Math.min(8,(parseInt(location.hash.slice(1))||1)-1)))}
+function route(){go(order[(parseInt(location.hash.slice(1))||1)-1]??0,location.hash.endsWith('-read'))}
 onhashchange=route;onresize=resize;new ResizeObserver(resize).observe(canvas)
 document.fonts.ready.then(resize);route();requestAnimationFrame(frame)
 </script></body></html>
